@@ -129,7 +129,9 @@ first truncated record and the ten worst single-record errors.
 ### Where the loss comes from
 
 The loss comes mostly from input fields that are too narrow, not from the
-multiplication. `python3 probe.py --attribute` prints:
+multiplication.
+<!-- results:start -->
+`python3 probe.py --attribute` prints:
 
 ```
   Loss attribution over 47,312 records - SYNTHETIC
@@ -141,6 +143,7 @@ multiplication. `python3 probe.py --attribute` prints:
   3. MULTIPLY GIVING PIC 9(7)V99 drops product decimals : $175.73400 (0.43%)
   Worst single-record loss : $1.56225 at record #693
 ```
+<!-- results:end -->
 
 The three steps are applied in order (hours, rate, product) and add up exactly
 to the total loss. The hours field `PIC 9(3)V9` keeps one decimal, so an hours
