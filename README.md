@@ -79,7 +79,7 @@ shows the loss before employees are underpaid or a regulator asks.
 ## Run it in 60 seconds
 
 ```bash
-pip install pytest
+python3 -m pip install --require-hashes -r requirements-dev.txt
 python3 -m pytest -q
 python3 probe.py --records 47312
 python3 probe.py --records 5 --verbose
