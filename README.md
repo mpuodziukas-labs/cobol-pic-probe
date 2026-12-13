@@ -25,18 +25,21 @@ No real or client data is used anywhere in this repository.**
 | Scope (in) | A replay of rate times hours over N synthetic records, once with COBOL PIC truncation and once with exact decimal arithmetic, with the loss split by field; the checks are exercised by the planted edits in mutants.py. |
 | Out of scope | Real or client data, other compilers, ROUNDED, ON SIZE ERROR, binary fields, storage representation (see Limitations). |
 | Owner | Michael Puodziukas, michael@puodziukas.dev |
-| Opened | 2026-06-12 |
-| Last verified | 2026-10-25, `mutants killed 17/17` |
-| Oracle | `python3 mutants.py`, last line `mutants killed 17/17`; no evaluate.py exists in this repo |
-| Dependencies | Runtime: Python 3 (probe.py and cobol_semantics.py). Test: pytest. Optional: GnuCOBOL (cobc) for the COBOL source. |
-| Supported platforms | macOS (mutants.py measured here, rc=0); Linux through the CI workflow in .github/workflows/ci.yml (not measured here). |
+| Opened | 2026-06-12 (first commit in `git log`) |
+| Last verified | 2026-12-13: `mutants killed 17/17`, `125 passed in 61.36s`, `python3 probe.py --records 47312` and `--attribute` outputs match this README |
+| Oracle | `python3 mutants.py`, last line `mutants killed 17/17`; `python3 -m pytest -q`, last line `125 passed`; no evaluate.py exists in this repo |
+| Dependencies | Runtime: Python 3.10 or newer, standard library only (probe.py and cobol_semantics.py); the CI matrix runs 3.10, 3.11 and 3.12, and the 2026-12-13 run used 3.11.15. Test: pytest, installed with `python3 -m pip install --require-hashes -r requirements-dev.txt`. Optional: GnuCOBOL (cobc) for the COBOL source; the 2026-12-13 run used it. |
+| Supported platforms | macOS (measured 2026-12-13: mutants.py, pytest, probe.py and the compiled COBOL program); Linux through the CI workflow in .github/workflows/ci.yml (not measured here). |
 
 ## Quick start
 
 ```bash
-python3 mutants.py
+python3 -m pip install --require-hashes -r requirements-dev.txt
 python3 probe.py --records 47312
+python3 mutants.py
 ```
+
+The probe runs in under a second. `mutants.py` needs pytest from the first line and takes about 85 seconds.
 
 ## Normal procedure
 
@@ -49,7 +52,7 @@ RED  attribute: the worst record is never tracked
 mutants killed 17/17
 ```
 
-4. Run `python3 probe.py --records 47312` to see the probe itself. Its pass line is recorded in PROOF.json and was not re-run in this pass.
+4. Run `python3 probe.py --records 47312` to see the probe itself. On 2026-12-13 it printed `Compounding error (loss): $40,832.40790` at the default record count; the expected block is under Expected output, and PROOF.json records the verify command.
 
 ## Abnormal procedure
 
@@ -76,7 +79,9 @@ fields) before it is summed.
 This probe replays the same arithmetic at higher precision, field by field, and
 shows the loss before employees are underpaid or a regulator asks.
 
-## Run it in 60 seconds
+## Run it
+
+The probe commands finish in under a second each. The pytest suite took 61 seconds on 2026-12-13.
 
 ```bash
 python3 -m pip install --require-hashes -r requirements-dev.txt
@@ -97,7 +102,7 @@ Without `cobc`, skip this step: the probe is pure Python and unaffected, and the
 tests that compare it with the COBOL program are skipped, not failed. CI installs
 GnuCOBOL and fails if any test is skipped.
 
-Both the probe and the COBOL program print the same totals for the same record
+On 2026-12-13 the COBOL program printed `Cumulative loss($) :          40,832.40790` for 47312, the same loss as the probe. Both the probe and the COBOL program print the same totals for the same record
 count, from 1 up to 999,998. The COBOL record counter is `PIC 9(6)` and its loop
 never ends at 999,999, so both refuse counts above 999,998 (exit code 1). The
 COBOL program also refuses input that is not digits.
@@ -198,6 +203,17 @@ at each record boundary exposes the difference. That is what `probe.py` does.
     test_hostile.py          one test per finding of the 2026-10-04 review
     test_stranger.py         clean-clone checks
   .github/workflows/ci.yml   GitHub Actions: installs GnuCOBOL, probe smoke, pytest, no skips
+  mutants.py            mutation check: 17 planted edits, each must turn a test file red
+  report.py             prints the README loss-attribution block from the probe
+  tools/regen_table.py  rewrites or checks that README block (make regen, make check)
+  Makefile              test, mutants, regen, check
+  requirements-dev.txt  hash-locked pytest dependencies
+  pytest.ini            pytest settings
+  SPEC.md               build spec
+  SOURCES.md            fetched sources
+  CHANGELOG.md          dated change lines
+  PROOF.json            machine-readable verify command and expected line
+  AGENTS.md             verification contract
   RED-RUN-REVIEW.txt      hostile review findings (input to test_hostile.py)
   README.md
   LICENSE               MIT
@@ -235,11 +251,12 @@ boundaries deterministically), not to make claims about any production system.
   and `SIGN LEADING` / `SIGN TRAILING` with `SEPARATE`. The model works on
   numeric values only.
 - Numeric items are limited to 1 to 38 digits, the GnuCOBOL maximum.
-- The COBOL file was checked against the Python probe with GnuCOBOL only.
+- The COBOL file was checked against the Python probe with GnuCOBOL 3.2 only
+  (see Test and mutation evidence).
 - This is a methodology demonstration, not a turnkey audit tool for arbitrary
   codebases.
 - No evaluate.py exists in this repo. The measured evidence below is the last line of `mutants.py` only.
-- The pytest suite and the probe were not run directly in this pass. `mutants.py` ran the two named test files inside its own scratch copies, and GnuCOBOL was not used.
+- The 2026-12-13 measurements ran on macOS with Python 3.11.15. Other Python versions and Linux are exercised by CI only and were not run here.
 
 ---
 
@@ -249,7 +266,7 @@ Found: 11 (kill 1, high 4, med 6). Fixed: 11. Pass: 3 (no change needed).
 The raw findings are in `RED-RUN-REVIEW.txt`; each fix has a test in
 `tests/test_hostile.py`. Expectations changed on purpose: the "Correct" total
 is now the exact total, so the headline loss moved from $40,812.81 to
-the exact-total figure above, and `PicDecimal` now caps a PIC at 38 digits.
+$40,832.4079 (the exact sum, shown above in full precision), and `PicDecimal` now caps a PIC at 38 digits.
 
 - K1 README blamed MULTIPLY; fixed with `--attribute` and a README rewritten from its output.
 - H1 "Correct" total was itself truncated; fixed, the reference is an exact Decimal sum.
@@ -263,6 +280,12 @@ the exact-total figure above, and `PicDecimal` now caps a PIC at 38 digits.
 - M5 `PicDecimal` accepted zero, over 38 digits and non-bool `signed`; fixed, all raise ValueError.
 - M6 demo said "hundreds of dollars"; fixed, the demo points to `--attribute`.
 
+The three review items that needed no change (verified by the reviewer, not fixed):
+
+- P1 `PicDecimal` overflow, sign and truncation behavior matches GnuCOBOL default, `-fnotrunc`, `-std=ibm` and `-std=mf`.
+- P2 the README claims for 999,998 records and the hang at 999,999 hold in both programs.
+- P3 the README output block equals the live output, bad counts are rejected, and the CLI exit codes are 0, 1 and 2.
+
 ---
 
 ## Architecture
@@ -273,12 +296,20 @@ the exact-total figure above, and `PicDecimal` now caps a PIC at 38 digits.
 | `cobol_semantics.py` | Python model of truncating COBOL numeric storage | 179 |
 | `payroll.cob` | The COBOL source that the probe is compared with | 133 |
 | `mutants.py` | Mutation check: edits copies of `probe.py` and `cobol_semantics.py` and requires the matching test file to go red | 71 |
-| `tests/test_pic_truncation.py` | Tests that the bug exists and the probe detects it | 332 |
+| `report.py` | Prints the README loss-attribution block from the probe | 25 |
+| `tools/regen_table.py` | Rewrites or checks that README block | 63 |
+| `Makefile` | `test`, `mutants`, `regen`, `check` targets | 22 |
+| `requirements-dev.txt` | Hash-locked test dependencies | 102 |
+| `pytest.ini` | pytest settings | 2 |
+| `SPEC.md` | Build spec | 17 |
+| `SOURCES.md` | Fetched sources | 11 |
+| `CHANGELOG.md` | Dated change lines | 11 |
+| `tests/test_pic_truncation.py` | Tests that the bug exists and the probe detects it | 342 |
 | `tests/test_redteam.py` | Attack cases, README drift checks, COBOL agreement | 173 |
 | `tests/test_hostile.py` | One test per hostile-review finding | 372 |
 | `tests/test_stranger.py` | Clean-clone checks | 38 |
 | `RED-RUN-REVIEW.txt` | Raw hostile-review findings | 21 |
-| `.github/workflows/ci.yml` | CI workflow | 48 |
+| `.github/workflows/ci.yml` | CI workflow | 47 |
 | `PROOF.json` | Machine-readable verify command and expected line | 11 |
 | `AGENTS.md` | Verification contract (path only) | 13 |
 
@@ -291,7 +322,7 @@ Data flow:
 
 ## Test and mutation evidence
 
-Measured on 2026-10-25 on macOS by running `python3 mutants.py` from the repo root. It exited with code zero (rc=0). There is no evaluate.py in this repo, so there is no evaluate.py line to quote. Last line of `python3 mutants.py`:
+Measured on 2026-12-13 on macOS (Python 3.11.15, GnuCOBOL installed) from the repo root. `python3 mutants.py` took 1 minute 25 seconds and printed the last line below; `python3 -m pytest -q` printed `125 passed in 61.36s (0:01:01)`. There is no evaluate.py in this repo, so there is no evaluate.py line to quote. Last line of `python3 mutants.py`:
 
 ```text
 mutants killed 17/17
@@ -309,7 +340,9 @@ The same measured line, restated as a summary table:
 
 | Date | Change | Oracle after |
 |---|---|---|
+| 2026-12-13 | Measurement refresh: Last verified, install line, requirements, layout and Limitations updated from a fresh run; no code change | `python3 mutants.py` last line `mutants killed 17/17`; `python3 -m pytest -q` last line `125 passed in 61.36s (0:01:01)` |
 | 2026-10-25 | Additive restructuring to the README standard: sections added, no old line dropped or reworded, the former title line kept verbatim inside a fenced block | `python3 mutants.py` last line `mutants killed 17/17` |
+| 2026-10-04 | Hostile review fixes (commit e99e631): the reference total became the exact Decimal sum, so the headline loss moved from $40,812.81 to $40,832.4079 | `python3 probe.py --records 47312` line `Compounding error (loss): $40,832.40790` |
 | 2026-06-12 | First commit (date from the repo git log) | none: no oracle output was recorded for that commit |
 
 ---
