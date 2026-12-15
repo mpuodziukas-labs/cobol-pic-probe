@@ -1,6 +1,6 @@
 # cobol-pic-probe
 
-Proves: legacy COBOL numeric correctness testing and modernization evals. Verify in 60s: `python3 probe.py --records 47312`.
+Shows: legacy COBOL numeric correctness testing and modernization evals. Run it in 60s: `python3 probe.py --records 47312`.
 
 Where this fits: NIST SP 800-53 Rev. 5 family System and Information Integrity (family name only, no control text claimed). Sources in SOURCES.md.
 
@@ -273,7 +273,7 @@ $40,832.4079 (the exact sum, shown above in full precision), and `PicDecimal` no
 - H2 the headline PIC had two V characters, which cobc rejects; fixed, now `PIC 9(7)V99`, every PIC string compiled by `cobc`.
 - H3 COBOL tests used a substring match; fixed, they parse exact value and sign.
 - H4 default record-count test built its own parser; fixed, it runs the real CLI.
-- M1 COMP-3 in the title changed nothing; fixed, dropped from the headline and a test proves no effect.
+- M1 COMP-3 in the title changed nothing; fixed, dropped from the headline and a test shows no effect.
 - M2 storage representation was unlisted; fixed, listed under Limitations.
 - M3 CI never ran COBOL; fixed, CI installs GnuCOBOL, forbids skips, checks smoke output.
 - M4 COBOL accepted bad counts with rc 0; fixed, it validates and exits 1.

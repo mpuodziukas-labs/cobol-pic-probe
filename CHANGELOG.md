@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- docs: plain wording in README (2026-12-14)
+
 ## 2026-12-13
 - docs: README measurements refreshed, layout completed, review passes and loss change logged
 - docs: README install line uses the hash-locked requirements file (--require-hashes)
