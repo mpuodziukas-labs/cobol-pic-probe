@@ -31,6 +31,10 @@ No real or client data is used anywhere in this repository.**
 | Dependencies | Runtime: Python 3.10 or newer, standard library only (probe.py and cobol_semantics.py); the CI matrix runs 3.10, 3.11 and 3.12, and the 2026-12-13 run used 3.11.15. Test: pytest, installed with `python3 -m pip install --require-hashes -r requirements-dev.txt`. Optional: GnuCOBOL (cobc) for the COBOL source; the 2026-12-13 run used it. |
 | Supported platforms | macOS (measured 2026-12-13: mutants.py, pytest, probe.py and the compiled COBOL program); Linux through the CI workflow in .github/workflows/ci.yml (not measured here). |
 
+## Selftest
+
+`make selftest` runs the planted-bug check: each planted bug must make the tests fail.
+
 ## Quick start
 
 ```bash
