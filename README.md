@@ -2,6 +2,28 @@
 
 Shows: legacy COBOL numeric correctness testing and modernization evals. Run it in 60s: `python3 probe.py --records 47312`.
 
+<!-- if-then:begin sha=6c8fe5f1 -->
+Fails the truncation tests when a planted edit rounds COBOL PIC fields instead of cutting.
+
+| if | then | expect |
+|---|---|---|
+| you want to see a planted edit (ROUND_DOWN swapped for ROUND_HALF_UP) turn the red-team tests red | run `bash scripts/planted-demo.sh` | exit 1, last lines below |
+
+```text
+FF                                                                       [100%]
+=========================== short test summary info ============================
+FAILED tests/test_redteam.py::test_unsigned_field_stores_absolute_value - Ass...
+FAILED tests/test_redteam.py::test_signed_field_keeps_sign_and_truncates_toward_zero
+2 failed, 35 deselected in Ns
+```
+
+| caught | limit |
+|---|---|
+| test_unsigned_field_stores_absolute_value fails; test_signed_field_keeps_sign_and_truncates_toward_zero fails; the other tests deselected | Reproduces one COBOL PIC and COMP-3 truncation failure class, not the full COBOL arithmetic specification, on synthetic inputs. |
+
+Exit 1 here is the gate holding this repo's own planted cases. It does not grade any other result.
+<!-- if-then:end -->
+
 Where this fits: NIST SP 800-53 Rev. 5 family System and Information Integrity (family name only, no control text claimed). Sources in SOURCES.md.
 
 Title of this README before it followed the repo README standard, kept as written:
@@ -47,9 +69,9 @@ The probe runs in under a second. `mutants.py` needs pytest from the first line 
 
 ## Normal procedure
 
-1. From the repo root run `python3 mutants.py`. It copies the repo to a temporary directory, runs each named test file unmodified as a control, then applies each planted edit to `cobol_semantics.py` or `probe.py` and requires the matching test file to go red.
+1. From the repo root run `python3 mutants.py`. It copies the repo to a temporary directory. It runs each named test file unmodified as a control. Then it applies each planted edit to `cobol_semantics.py` or `probe.py` and requires the matching test file to go red.
 2. Read the output. The first line reports the control run. Each `RED` line is a planted edit that a test caught. A `LIVE` line is a planted edit no test caught. The last line counts the edits caught.
-3. PASS means the control line reports every test file clean, no line starts with `LIVE`, and the last line shows the same number on both sides of the slash. The end of a passing run is quoted here:
+3. PASS means the control line reports every test file clean. No line starts with `LIVE`. The last line shows the same number on both sides of the slash. The end of a passing run is quoted here:
 
 ```text
 RED  attribute: the worst record is never tracked
