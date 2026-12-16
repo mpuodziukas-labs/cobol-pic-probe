@@ -351,6 +351,55 @@ The same measured line, restated as a summary table:
 
 ---
 
+## Architecture
+
+| Path | Role | Lines |
+|---|---|---|
+| `probe.py` | Runs N records through the truncating model and the exact model, reports the loss and its split | 301 |
+| `cobol_semantics.py` | Python model of truncating COBOL numeric storage | 179 |
+| `payroll.cob` | The COBOL source that the probe is compared with | 133 |
+| `mutants.py` | Mutation check: edits copies of `probe.py` and `cobol_semantics.py` and requires the matching test file to go red | 71 |
+| `tests/test_pic_truncation.py` | Tests that the bug exists and the probe detects it | 332 |
+| `tests/test_redteam.py` | Attack cases, README drift checks, COBOL agreement | 173 |
+| `tests/test_hostile.py` | One test per hostile-review finding | 372 |
+| `tests/test_stranger.py` | Clean-clone checks | 38 |
+| `RED-RUN-REVIEW.txt` | Raw hostile-review findings | 21 |
+| `.github/workflows/ci.yml` | CI workflow | 48 |
+| `PROOF.json` | Machine-readable verify command and expected line | 11 |
+| `AGENTS.md` | Verification contract (path only) | 13 |
+
+Data flow:
+
+1. `probe.py` builds each synthetic record from a fixed formula.
+2. It stores each field through `cobol_semantics.py` (truncating) and also computes the exact product.
+3. It reports the compounded difference, the first truncated record and the loss split by field.
+4. `mutants.py` edits copies of the two Python files and requires the named test file to go red.
+
+## Test and mutation evidence
+
+Measured on 2026-10-25 on macOS by running `python3 mutants.py` from the repo root. It exited with code zero (rc=0). There is no evaluate.py in this repo, so there is no evaluate.py line to quote. Last line of `python3 mutants.py`:
+
+```text
+mutants killed 17/17
+```
+
+The same measured line, restated as a summary table:
+
+```text
+| oracle | last line measured |
+|---|---|
+| python3 mutants.py | mutants killed 17/17 |
+```
+
+## Change log
+
+| Date | Change | Oracle after |
+|---|---|---|
+| 2026-10-25 | Additive restructuring to the README standard: sections added, no old line dropped or reworded, the former title line kept verbatim inside a fenced block | `python3 mutants.py` last line `mutants killed 17/17` |
+| 2026-06-12 | First commit (date from the repo git log) | none: no oracle output was recorded for that commit |
+
+---
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
